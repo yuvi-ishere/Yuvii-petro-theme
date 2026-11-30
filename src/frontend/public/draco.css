@@ -1,0 +1,632 @@
+/* =====================================================================
+   DRACO SUITE — PHASE 3 CLIENT UI, AUTH, OVERVIEW, DARK MODALS & MOTION
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #app {
+    background-color: var(--draco-bg, #060d0c) !important;
+    color: var(--draco-text, #f3f4f6) !important;
+    font-family: var(--draco-font, 'Plus Jakarta Sans', system-ui, sans-serif) !important;
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+[data-draco="root-wrap"] { background: transparent !important; }
+
+/* === FIXED BACKGROUND, AMBIENT GLOW & DARKNESS OVERLAY === */
+.draco-bg-layer {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-color: var(--draco-bg, #060d0c);
+    background-image: var(--draco-bg-url, none);
+    background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+html.draco-auth-page .draco-bg-layer {
+    background-image: var(--draco-login-bg-url, none);
+}
+.draco-glow-layer {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+        radial-gradient(circle at 12% 14%, rgba(var(--draco-accent-rgb, 16, 185, 129), 0.20), transparent 44%),
+        radial-gradient(circle at 88% 84%, rgba(var(--draco-accent2-rgb, 6, 182, 212), 0.16), transparent 46%);
+}
+.draco-dim-layer {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: rgba(5, 8, 12, var(--draco-dim, 0.5));
+}
+
+#app { position: relative; z-index: 2; }
+
+/* === KEEP NATIVE NAV MOUNTED OFF-SCREEN FOR SPA ROUTING === */
+html.draco-shell-active [data-draco-native="topbar"],
+html.draco-shell-active [data-draco-native="subnav"] {
+    position: fixed !important; top: -9999px !important; left: -9999px !important;
+    opacity: 0 !important; pointer-events: none !important;
+    height: 1px !important; overflow: hidden !important;
+}
+
+/* === ZERO-OVERLAP SHELL OFFSETS (DESKTOP + MOBILE) === */
+html.draco-shell-active body {
+    padding-top: 62px !important;
+}
+html.draco-shell-active #draco-top-stack,
+html.draco-shell-active #app,
+html.draco-shell-active #draco-addon-root,
+html.draco-shell-active #draco-footer {
+    transition: margin-left .22s ease, width .22s ease;
+}
+@media (min-width: 1024px) {
+    html.draco-shell-active #draco-top-stack,
+    html.draco-shell-active #app,
+    html.draco-shell-active #draco-addon-root,
+    html.draco-shell-active #draco-footer {
+        margin-left: 256px;
+        width: calc(100% - 256px);
+    }
+    html.draco-shell-active.draco-sb-collapsed #draco-top-stack,
+    html.draco-shell-active.draco-sb-collapsed #app,
+    html.draco-shell-active.draco-sb-collapsed #draco-addon-root,
+    html.draco-shell-active.draco-sb-collapsed #draco-footer {
+        margin-left: 74px;
+        width: calc(100% - 74px);
+    }
+}
+html.draco-addon-open #app { display: none !important; }
+
+/* === COLLAPSIBLE LEFT SIDEBAR === */
+#draco-sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 256px; z-index: 60;
+    display: flex; flex-direction: column;
+    background: rgba(var(--draco-sidebar-rgb, 10, 21, 20), var(--draco-opacity, 0.86));
+    backdrop-filter: blur(var(--draco-blur, 14px));
+    -webkit-backdrop-filter: blur(var(--draco-blur, 14px));
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 10px 0 36px rgba(0, 0, 0, 0.42);
+    padding: 14px 11px;
+    transition: width .22s ease, transform .24s ease;
+}
+@media (min-width: 1024px) {
+    html.draco-sb-collapsed #draco-sidebar { width: 74px; padding: 14px 9px; }
+    html.draco-sb-collapsed .draco-sb-brand-text,
+    html.draco-sb-collapsed .draco-sb-cat,
+    html.draco-sb-collapsed .draco-sb-link span,
+    html.draco-sb-collapsed .draco-srv-card,
+    html.draco-sb-collapsed .draco-sb-account span { display: none !important; }
+    html.draco-sb-collapsed .draco-sb-link,
+    html.draco-sb-collapsed .draco-sb-account { justify-content: center; padding: 10px 0; }
+    html.draco-sb-collapsed .draco-sb-brand-row { justify-content: center; }
+    html.draco-sb-collapsed .draco-sb-footer { flex-direction: column; }
+}
+@media (max-width: 1023px) {
+    #draco-sidebar { transform: translateX(-100%); }
+    html.draco-mobile-open #draco-sidebar { transform: translateX(0); }
+    .draco-sb-collapse { display: none !important; }
+}
+
+#draco-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 55;
+    background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(4px);
+}
+html.draco-mobile-open #draco-backdrop { display: block; }
+
+.draco-sb-brand-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 2px 4px 13px; margin-bottom: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.draco-sb-brand {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    color: #fff; text-decoration: none; font-weight: 800; font-size: 16.5px;
+}
+.draco-sb-brand-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.draco-sb-badge {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--draco-accent), var(--draco-accent-2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: #fff; font-weight: 800;
+}
+.draco-sb-logo-img { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
+.draco-sb-collapse {
+    width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09);
+    color: var(--draco-muted); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.draco-sb-collapse:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.draco-sb-collapse svg { width: 15px; height: 15px; }
+
+/* Active Server Header Card */
+.draco-srv-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: calc(var(--draco-radius, 14px) - 2px);
+    padding: 10px; margin-bottom: 8px;
+}
+.draco-srv-name { font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.draco-srv-ip {
+    margin-top: 2px; background: none; border: none; padding: 0;
+    font-size: 11px; color: var(--draco-muted); font-family: 'JetBrains Mono', monospace;
+    cursor: pointer; text-align: left;
+}
+.draco-srv-ip:hover { color: #fff; }
+.draco-power-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px; }
+.draco-pwr {
+    height: 28px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff; font-size: 11px; font-weight: 700; cursor: pointer;
+    transition: transform .15s ease, filter .15s ease;
+}
+.draco-pwr.start { background: rgba(22, 163, 74, 0.88); }
+.draco-pwr.restart { background: rgba(71, 85, 105, 0.82); }
+.draco-pwr.stop { background: rgba(220, 38, 38, 0.88); }
+.draco-pwr:hover:not(:disabled) { filter: brightness(1.14); transform: translateY(-1px); }
+.draco-pwr:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Sidebar Navigation */
+.draco-sb-nav { flex: 1; overflow-y: auto; padding-right: 2px; }
+.draco-sb-cat {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase;
+    color: var(--draco-muted); opacity: 0.72; padding: 11px 10px 5px;
+}
+.draco-sb-link {
+    display: flex; align-items: center; gap: 11px;
+    padding: 9px 11px; margin-bottom: 3px;
+    border-radius: calc(var(--draco-radius, 14px) - 4px);
+    border: 1px solid transparent;
+    color: var(--draco-muted); text-decoration: none;
+    font-size: 13.5px; font-weight: 500;
+    transition: background .16s ease, color .16s ease, transform .16s ease;
+}
+.draco-sb-link svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.85; }
+.draco-sb-link:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.draco-sb-link.active {
+    background: linear-gradient(135deg, rgba(var(--draco-accent-rgb), 0.34), rgba(var(--draco-accent2-rgb), 0.14));
+    color: #fff;
+    border-color: rgba(var(--draco-accent-rgb), 0.45);
+    box-shadow: 0 4px 16px rgba(var(--draco-accent-rgb), 0.22);
+}
+.draco-sb-link.active svg { color: #fff; opacity: 1; }
+
+.draco-sb-footer {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 11px; margin-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.draco-sb-account {
+    flex: 1; display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04); color: #fff;
+    text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.draco-sb-account:hover { background: rgba(255, 255, 255, 0.09); }
+.draco-sb-account svg, .draco-sb-logout svg { width: 17px; height: 17px; flex-shrink: 0; }
+.draco-sb-logout {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.32);
+    color: #fca5a5; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.draco-sb-logout:hover { background: rgba(239, 68, 68, 0.28); color: #fff; }
+
+/* === TOP BAR & QUICK SEARCH === */
+#draco-topbar {
+    position: fixed; top: 0; right: 0; left: 0; height: 62px; z-index: 48;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 20px;
+    background: rgba(var(--draco-sidebar-rgb, 10, 21, 20), var(--draco-opacity, 0.86));
+    backdrop-filter: blur(var(--draco-blur, 14px));
+    -webkit-backdrop-filter: blur(var(--draco-blur, 14px));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    transition: left .22s ease;
+}
+@media (min-width: 1024px) {
+    #draco-topbar { left: 256px; }
+    html.draco-sb-collapsed #draco-topbar { left: 74px; }
+}
+.draco-tb-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.draco-tb-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.draco-tb-burger {
+    display: flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff; cursor: pointer;
+}
+.draco-tb-burger svg { width: 18px; height: 18px; }
+@media (min-width: 1024px) { .draco-tb-burger { display: none; } }
+
+.draco-search-wrap { position: relative; width: 100%; max-width: 320px; }
+.draco-search-in {
+    width: 100%; height: 36px; padding: 0 12px 0 34px !important;
+    border-radius: 10px !important; font-size: 13px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #fff !important;
+}
+.draco-search-ico {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 15px; height: 15px; color: var(--draco-muted); pointer-events: none;
+}
+.draco-search-drop {
+    display: none; position: absolute; top: 42px; left: 0; right: 0; z-index: 90;
+    background: rgb(var(--draco-card-rgb, 16, 33, 31));
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6); overflow: hidden; max-height: 300px; overflow-y: auto;
+}
+.draco-search-drop.open { display: block; }
+.draco-search-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 13px; color: #fff; text-decoration: none; font-size: 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06); cursor: pointer;
+}
+.draco-search-item:hover { background: rgba(var(--draco-accent-rgb), 0.18); }
+.draco-search-tag { font-size: 10.5px; color: var(--draco-muted); text-transform: uppercase; }
+
+.draco-tb-link { color: var(--draco-muted); text-decoration: none; font-size: 13px; font-weight: 600; }
+.draco-tb-link:hover { color: #fff; }
+@media (max-width: 720px) { .draco-tb-link { display: none; } }
+.draco-tb-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--draco-accent), var(--draco-accent-2));
+    color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
+}
+.draco-tb-pill svg { width: 14px; height: 14px; }
+
+/* === TOP FLOW STACK (ANNOUNCEMENT + WELCOME + SHORTCUTS + VIEW TOGGLE) === */
+#draco-top-stack {
+    position: relative; z-index: 8;
+    padding: 14px 20px 0 20px;
+    display: flex; flex-direction: column; gap: 14px;
+}
+#draco-top-stack:empty { display: none; }
+
+/* 4-Style Global Announcement Banner */
+.draco-ann {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 11px 15px; border-radius: var(--draco-radius, 14px);
+    backdrop-filter: blur(var(--draco-blur, 14px));
+    border: 1px solid rgba(255, 255, 255, 0.1); border-left-width: 4px;
+    color: #fff; font-size: 13px; font-weight: 500;
+}
+.draco-ann.style-info        { background: rgba(59, 130, 246, 0.18); border-left-color: #3b82f6; }
+.draco-ann.style-maintenance { background: rgba(245, 158, 11, 0.18); border-left-color: #f59e0b; }
+.draco-ann.style-warning     { background: rgba(239, 68, 68, 0.20);  border-left-color: #ef4444; }
+.draco-ann.style-promo       { background: rgba(16, 185, 129, 0.18); border-left-color: #10b981; }
+.draco-ann-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; }
+.draco-ann-acts { display: flex; align-items: center; gap: 10px; }
+.draco-ann-cta {
+    padding: 4px 11px; border-radius: 7px; background: rgba(255, 255, 255, 0.14);
+    color: #fff; text-decoration: none; font-size: 12px; font-weight: 700;
+}
+.draco-ann-cta:hover { background: rgba(255, 255, 255, 0.24); }
+.draco-ann-close {
+    background: none; border: none; color: rgba(255, 255, 255, 0.75);
+    font-size: 15px; cursor: pointer; padding: 2px 6px; border-radius: 6px;
+}
+.draco-ann-close:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+/* Welcome Banner & Quick Shortcut Cards */
+.draco-hero {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    padding: 16px 20px; border-radius: var(--draco-radius, 14px);
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity));
+    backdrop-filter: blur(var(--draco-blur));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.draco-hero h2 { margin: 0; font-size: 20px; font-weight: 800; color: #fff; }
+.draco-hero p { margin: 3px 0 0; font-size: 13px; color: var(--draco-muted); }
+
+.draco-view-sw {
+    display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px;
+    background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.draco-vbtn {
+    padding: 6px 12px; border-radius: 7px; border: none; background: transparent;
+    color: var(--draco-muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.draco-vbtn.active {
+    background: linear-gradient(135deg, var(--draco-accent), var(--draco-accent-2)); color: #fff;
+}
+
+.draco-sc-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+}
+.draco-sc-card {
+    display: flex; align-items: center; gap: 12px; padding: 13px 15px;
+    border-radius: var(--draco-radius, 14px); text-decoration: none; color: #fff;
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity));
+    backdrop-filter: blur(var(--draco-blur));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.draco-sc-ico {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(var(--draco-accent-rgb), 0.26), rgba(var(--draco-accent2-rgb), 0.16));
+    border: 1px solid rgba(var(--draco-accent-rgb), 0.35);
+    color: var(--draco-accent); display: flex; align-items: center; justify-content: center;
+}
+.draco-sc-ico svg { width: 18px; height: 18px; }
+.draco-sc-title { font-size: 13.5px; font-weight: 700; color: #fff; }
+.draco-sc-sub { font-size: 11.5px; color: var(--draco-muted); margin-top: 2px; }
+
+/* === MODERN SERVER CARDS (GRID + LIST TOGGLE) === */
+[data-draco="server-grid"][data-draco-view="grid"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+}
+@media (max-width: 860px) {
+    [data-draco="server-grid"][data-draco-view="grid"] { grid-template-columns: 1fr !important; }
+}
+[data-draco="server-grid"][data-draco-view="list"] {
+    display: flex !important; flex-direction: column !important; gap: 12px !important;
+}
+[data-draco="server-grid"] > :not([data-draco="server-card"]) {
+    grid-column: 1 / -1 !important;
+}
+
+[data-draco="server-card"] {
+    position: relative !important; overflow: hidden !important;
+    margin: 0 !important; padding: 18px !important;
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity)) !important;
+    backdrop-filter: blur(var(--draco-blur)) !important;
+    -webkit-backdrop-filter: blur(var(--draco-blur)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: var(--draco-radius, 14px) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3) !important;
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease !important;
+}
+[data-draco="server-card"]::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--draco-accent), var(--draco-accent-2));
+    opacity: 0.78;
+}
+html.draco-hover-glow [data-draco="server-card"]:hover,
+html.draco-hover-glow .draco-sc-card:hover,
+html.draco-hover-glow .da-card:hover {
+    transform: translateY(-2px) !important;
+    border-color: rgba(var(--draco-accent-rgb), 0.6) !important;
+    box-shadow: 0 12px 32px rgba(var(--draco-accent-rgb), 0.24) !important;
+}
+
+/* === GLASS CARDS, CONSOLE & PILL POWER BUTTONS === */
+[data-draco="panel-card"] {
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity)) !important;
+    backdrop-filter: blur(var(--draco-blur)) !important;
+    -webkit-backdrop-filter: blur(var(--draco-blur)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: var(--draco-radius, 14px) !important;
+}
+[data-draco="panel-deep"] {
+    background: rgba(var(--draco-console-rgb), calc(var(--draco-opacity) + 0.1)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: var(--draco-radius, 14px) !important;
+}
+.xterm-viewport, .xterm {
+    background-color: rgba(var(--draco-console-rgb), 0.96) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+}
+
+/* Form Controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select {
+    background-color: rgba(7, 11, 16, 0.88) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: var(--draco-text) !important;
+    border-radius: 10px !important;
+}
+input:focus, textarea:focus, select:focus {
+    border-color: var(--draco-accent) !important;
+    box-shadow: 0 0 0 2px rgba(var(--draco-accent-rgb), 0.25) !important;
+    outline: none !important;
+}
+
+/* === COMPLETE DARK FIX FOR #modal-portal & HEADLESS UI POPUPS === */
+#modal-portal [role="dialog"],
+#modal-portal [class*="Modal"],
+#modal-portal form > div,
+div[role="dialog"],
+div[id^="headlessui-dialog-panel"],
+div[id^="headlessui-menu-items"],
+div[role="menu"] {
+    background-color: rgb(var(--draco-card-rgb, 16, 33, 31)) !important;
+    color: var(--draco-text, #f3f4f6) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: var(--draco-radius, 14px) !important;
+}
+#modal-portal h1, #modal-portal h2, #modal-portal h3, #modal-portal h4,
+div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3, div[role="dialog"] label {
+    color: #fff !important;
+}
+#modal-portal p, #modal-portal span, div[role="dialog"] p {
+    color: #cbd5e1;
+}
+#modal-portal [class*="bg-neutral-"], #modal-portal [class*="bg-gray-"],
+div[role="dialog"] [class*="bg-neutral-"], div[role="dialog"] [class*="bg-gray-"] {
+    background-color: rgba(7, 11, 16, 0.65) !important;
+    border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* === 3 AUTH / LOGIN LAYOUTS (LOGIN, FORGOT, RESET, 2FA) === */
+html.draco-auth-page body { padding-top: 0 !important; }
+html.draco-auth-page [data-draco="login-card"] {
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity)) !important;
+    backdrop-filter: blur(var(--draco-blur)) !important;
+    -webkit-backdrop-filter: blur(var(--draco-blur)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: calc(var(--draco-radius, 14px) + 4px) !important;
+    color: var(--draco-text) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62) !important;
+}
+html.draco-auth-page [data-draco="login-card"] label,
+html.draco-auth-page [data-draco="login-card"] p,
+html.draco-auth-page [data-draco="login-card"] a {
+    color: var(--draco-muted) !important;
+}
+html.draco-auth-page [data-draco="login-card"] h2,
+html.draco-auth-page [data-draco="login-card"] h1 { color: #fff !important; }
+html.draco-auth-page button[type="submit"] {
+    background: linear-gradient(135deg, var(--draco-accent), var(--draco-accent-2)) !important;
+    border: none !important; color: #fff !important; font-weight: 700 !important;
+    border-radius: 10px !important;
+}
+
+/* Layout 2: Split-Screen (Left Wallpaper + Welcome Message, Right Form) */
+@media (min-width: 900px) {
+    html.draco-auth-page[data-draco-login-layout="2"] #draco-login-split {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 52%; z-index: 3;
+        background-image: linear-gradient(to top, rgba(4, 8, 12, 0.85), rgba(4, 8, 12, 0.25)), var(--draco-login-bg-url);
+        background-color: rgb(var(--draco-sidebar-rgb));
+        background-size: cover; background-position: center;
+        display: flex; flex-direction: column; justify-content: flex-end; padding: 48px;
+        border-right: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    html.draco-auth-page[data-draco-login-layout="2"] #app {
+        margin-left: 52% !important; width: 48% !important; min-height: 100vh;
+        background: rgba(var(--draco-sidebar-rgb), 0.94) !important;
+        backdrop-filter: blur(var(--draco-blur)) !important;
+        display: flex; align-items: center; justify-content: center;
+    }
+}
+.draco-split-title { font-size: 32px; font-weight: 800; color: #fff; margin: 0 0 8px; text-shadow: 0 4px 18px rgba(0, 0, 0, .55); }
+.draco-split-text  { font-size: 15px; color: rgba(255, 255, 255, .86); max-width: 480px; margin: 0; line-height: 1.55; }
+
+/* Layout 3: Minimalist Floating Box */
+html.draco-auth-page[data-draco-login-layout="3"] [data-draco="login-card"] {
+    max-width: 410px !important; margin-left: auto !important; margin-right: auto !important;
+    padding: 28px !important;
+    border-color: rgba(var(--draco-accent-rgb), 0.35) !important;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(var(--draco-accent-rgb), 0.22) !important;
+}
+
+/* === SHARED ADDON & OVERVIEW PANEL UI (.da-*) === */
+#draco-addon-root {
+    position: relative; z-index: 8; padding: 18px 22px 48px;
+    color: var(--draco-text, #f3f4f6);
+}
+.da-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.da-h1 { font-size: 21px; font-weight: 800; margin: 0; color: #fff; }
+.da-sub { font-size: 12.5px; color: var(--draco-muted); margin: 3px 0 0; }
+.da-tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+.da-tab {
+    padding: 8px 14px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity));
+    color: var(--draco-muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.da-tab.active { background: linear-gradient(135deg, var(--draco-accent), var(--draco-accent-2)); color: #fff; border-color: transparent; }
+.da-bar {
+    display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 16px; padding: 14px;
+    border-radius: var(--draco-radius, 14px);
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity));
+    backdrop-filter: blur(var(--draco-blur));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.da-bar input, .da-bar select { padding: 9px 12px; font-size: 13px; }
+.da-bar input { flex: 1; min-width: 180px; }
+.da-btn {
+    padding: 9px 16px; border-radius: 9px; border: none;
+    background: linear-gradient(135deg, var(--draco-accent), var(--draco-accent-2));
+    color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.da-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.da-btn-danger { background: rgba(220, 38, 38, 0.88); }
+.da-btn-ghost { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.da-btn-pill { border-radius: 99px; padding: 8px 18px; }
+.da-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.da-card {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px;
+    border-radius: var(--draco-radius, 14px);
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity));
+    backdrop-filter: blur(var(--draco-blur));
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.da-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
+    background: rgba(var(--draco-accent-rgb), 0.2); color: #e2e8f0;
+}
+.da-pill-online   { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.da-pill-starting { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+.da-pill-offline  { background: rgba(239, 68, 68, 0.2);  color: #fca5a5; }
+.da-dot-live { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.da-prog-track { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 8px; }
+.da-prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--draco-accent), var(--draco-accent-2)); transition: width .35s ease; }
+.da-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 15px; border-radius: 12px;
+    background: rgba(var(--draco-card-rgb), var(--draco-opacity));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.da-empty {
+    padding: 36px; text-align: center; color: var(--draco-muted);
+    border-radius: var(--draco-radius, 14px);
+    background: rgba(var(--draco-card-rgb), 0.55);
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+.da-toast {
+    position: fixed; bottom: 22px; right: 22px; z-index: 120; max-width: 360px;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgb(var(--draco-card-rgb, 16, 33, 31));
+    border: 1px solid rgba(255, 255, 255, 0.16); color: #fff;
+    font-size: 13px; font-weight: 600; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+.da-modal-bg {
+    position: fixed; inset: 0; z-index: 110; background: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.da-modal {
+    width: 100%; max-width: 580px; max-height: 84vh; display: flex; flex-direction: column;
+    border-radius: var(--draco-radius, 14px);
+    background: rgb(var(--draco-card-rgb, 16, 33, 31));
+    border: 1px solid rgba(255, 255, 255, 0.14); overflow: hidden;
+}
+.da-modal-hd { padding: 15px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; }
+.da-modal-bd { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+
+/* === FOOTER & SCROLLBAR === */
+#draco-footer {
+    position: relative; z-index: 5; padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    color: var(--draco-muted); font-size: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.draco-footer-links { display: flex; gap: 16px; }
+.draco-footer-links a { color: var(--draco-muted); text-decoration: none; }
+.draco-footer-links a:hover { color: #fff; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--draco-bg); }
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, var(--draco-accent), var(--draco-accent-2));
+    border-radius: 10px;
+}
+
+/* === GPU-ONLY SMOOTH BASIC ANIMATIONS (TOGGLEABLE) === */
+@keyframes dracoFadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes dracoScaleIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+}
+@keyframes dracoPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(1.28); }
+}
+html.draco-anim-on .draco-hero,
+html.draco-anim-on .draco-sc-card,
+html.draco-anim-on [data-draco="server-card"],
+html.draco-anim-on .da-card {
+    animation: dracoFadeUp .28s ease both;
+}
+html.draco-anim-on .da-modal,
+html.draco-anim-on .da-toast {
+    animation: dracoScaleIn .2s ease both;
+}
+html.draco-anim-on .da-pill-online .da-dot-live,
+html.draco-anim-on .da-pill-starting .da-dot-live {
+    animation: dracoPulse 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* END draco.css */
