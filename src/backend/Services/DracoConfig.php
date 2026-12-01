@@ -116,9 +116,10 @@ class DracoConfig
     public static function hexToRgb(string $hex): string
     {
         $h = ltrim(trim($hex), '#');
-        $isValidHex = strlen($h) === 6
-            && ctype_xdigit($h);
-        if (!$isValidHex) {
+        if (strlen($h) !== 6) {
+            return '16, 33, 31';
+        }
+        if (!ctype_xdigit($h)) {
             return '16, 33, 31';
         }
         return hexdec(substr($h, 0, 2)) . ', ' . hexdec(substr($h, 2, 2)) . ', ' . hexdec(substr($h, 4, 2));
